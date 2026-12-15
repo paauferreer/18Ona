@@ -75,14 +75,17 @@ export default function Dump({live,gallery,opening}){
  const cursor=useRef(8),turn=useRef(0)
  useEffect(()=>{
  if(still||opening||zoom!==null)return
+ let cancelled=false
  const timer=setInterval(()=>{
  const i=turn.current++%(innerWidth<=760?4:8)
  if(box.current.children[i]?.matches(':hover,:focus-visible'))return
  let next=order[cursor.current++%order.length]
- update(old=>old.includes(next)?old:old.map((n,j)=>i===j?next:n))
+ const pre=new Image()
+ pre.onload=()=>{if(!cancelled)update(old=>old.includes(next)?old:old.map((n,j)=>i===j?next:n))}
+ pre.src=url(gallery,next)
  },3600)
- return()=>clearInterval(timer)
- },[zoom,opening,still])
+ return()=>{cancelled=true;clearInterval(timer)}
+ },[zoom,opening,still,gallery])
  useEffect(()=>{
  if(still)return
  const nodes=Array.from(box.current.children)
