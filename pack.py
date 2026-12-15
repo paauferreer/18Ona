@@ -27,7 +27,13 @@ for clip in Path('privado/fotos').glob('20??-??/moment.mp4'):
 
 if pages:
     (out / '.nojekyll').write_text('', encoding='utf8')
-    shutil.copy2(out / 'index.html', out / '404.html')
+    (out / '404.html').write_text(
+        '<!doctype html><html lang="ca-ES"><head><meta charset="UTF-8">'
+        '<script>var p=location.pathname.split("/").filter(Boolean),r=p[0]?"/"+p[0]+"/":"/";'
+        'location.replace(r+(location.pathname.endsWith("/album")?"#album":location.hash))</script>'
+        '</head><body style="margin:0;background:#09162d"></body></html>',
+        encoding='utf8',
+    )
     shutil.copy2('privado/recap.mp4', out / 'recap.mp4')
 
     private = Path('privado')
