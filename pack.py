@@ -3,6 +3,8 @@ import json, re, shutil, sys
 
 pages = len(sys.argv) > 1 and sys.argv[1] == 'pages'
 out = Path('docs' if pages else 'dist')
+if (out / 'app.html').is_file():
+    (out / 'app.html').replace(out / 'index.html')
 folder = out / 'assets'
 folder.mkdir(parents=True, exist_ok=True)
 

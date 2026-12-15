@@ -105,11 +105,11 @@ function Album({data,reload}){
  {movie&&<FilmShow list={list} monthFiles={data.monthFiles} start={movie} close={()=>show(null)}/>}</section>
 }
 function App(){
- const albumPath=BASE+'album'
- const isAlbum=()=>location.pathname.replace(/\/+$/,'')===albumPath.replace(/\/+$/,'')
+ const pagesMode=import.meta.env.MODE==='pages'
+ const isAlbum=()=>pagesMode?location.hash==='#album':location.pathname.replace(/\/+$/,'')==='/album'
  const [data,set]=useState(),[page,change]=useState(isAlbum()?'album':'cover')
  async function reload(){
- const d=await (await fetch(import.meta.env.MODE==='pages'?BASE+'data.json':'/data')).json()
+ const d=await (await fetch(pagesMode?BASE+'data.json':'/data')).json()
  const today=new Date().toISOString().slice(0,7)
  if(!d.end||today>d.end)d.end=today>'2026-12'?today:'2026-12'
  const local=await idbGetAll()
@@ -118,7 +118,12 @@ function App(){
  d.months.sort();set(d)
  }
  useEffect(()=>{reload();window.onpopstate=e=>change(e.state||(isAlbum()?'album':'cover'))},[])
- function go(p){if(page==='recap'){history.replaceState(p,'',BASE);change(p);return}history.pushState(p,'',p==='album'?albumPath:BASE);scrollTo(0,0);change(p)}
+ function go(p){
+ const home=pagesMode?location.pathname:BASE
+ const albumUrl=pagesMode?location.pathname+'#album':'/album'
+ if(page==='recap'){history.replaceState(p,'',home);change(p);return}
+ history.pushState(p,'',p==='album'?albumUrl:home);scrollTo(0,0);change(p)
+ }
  return <MotionConfig reducedMotion="user"><Sea/><header><nav><button aria-current={page!=='album'} onClick={()=>go('cover')}>Sa carta</button><button aria-current={page==='album'} onClick={()=>go('album')}>S’àlbum</button></nav>{page!=='recap'&&<Sound/>}</header>
  <AnimatePresence mode="wait">{data&&<motion.main key={page} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.28}}>{page==='cover'?<Cover go={go} data={data}/>:page==='recap'?<Recap finish={()=>go('letter')}/>:page==='letter'?<Letter data={data} go={go}/>:<Album data={data} reload={reload}/>}</motion.main>}</AnimatePresence></MotionConfig>
 }
