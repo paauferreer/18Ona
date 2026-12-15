@@ -1,0 +1,12 @@
+.cinema{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center}
+.cinema video{position:absolute;width:100%;height:100%;object-fit:contain}
+.cinema p,.startfilm{z-index:1;position:relative;background:#000b;padding:15px 24px;border-radius:32px}
+.cinema a{color:inherit}
+.transport,.transport button,.startfilm{display:flex;align-items:center;gap:12px}
+.transport{position:absolute;inset:auto 0 0;padding:40px 5vw max(22px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#000b);transition:opacity .55s}
+.transport[data-show=false]{opacity:0;pointer-events:none}
+.transport button{padding:10px;font-size:15px}
+.transport button:last-child{margin-left:auto}
+body:has(.cinema){overflow:hidden;background:#000!important}
+body:has(.cinema) header,body:has(.cinema) .shore{visibility:hidden}
+@media(min-width:761px){.hero .env{will-change:transform}}

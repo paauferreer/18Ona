@@ -1,0 +1,15 @@
+.book{width:min(720px,92vw);height:clamp(530px,calc(100svh - 120px),910px);margin:16px auto;position:relative;perspective:1600px;isolation:isolate}
+.book:before,.book:after{content:'';position:absolute;inset:2px;background:#efe4cd;box-shadow:0 6px 20px #0005;rotate:1deg;z-index:-1}
+.book:after{rotate:-.7deg;background:#fff9ed}
+.book article.stationery{display:grid;grid-template-rows:auto auto 1fr 54px;width:100%;height:100%;margin:0;position:absolute;inset:0;padding:clamp(26px,4vh,44px) clamp(27px,5vw,62px) 25px;transform-origin:left center}
+.book .ruler{visibility:hidden;pointer-events:none}
+.book .stationery h2{margin:9px 0 16px;font-size:clamp(34px,5.4vh,54px)}
+.book .stationery .lines{min-height:0;margin:0;font:clamp(19px,2.7vh,24px)/1.53 var(--script);overflow-wrap:anywhere;white-space:pre-wrap}
+.ruler .lines span{display:block}
+.folio{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;font-size:14px}
+.folio button{padding:7px 3px}
+.folio button:hover{color:#ab3645}
+.folio button:disabled{visibility:hidden}
+.folio small{letter-spacing:.13em}
+@media(max-width:760px){.book{height:clamp(516px,calc(100svh - 96px),900px);margin:12px auto}.book .stationery .lines{font-size:clamp(18px,2.42svh,21px)}.book .stationery h2{font-size:clamp(30px,8.6vw,42px)}}
+@media(max-height:540px){.book{height:500px}}

@@ -1,0 +1,4 @@
+privado/
+.env*
+node_modules/
+dist/
