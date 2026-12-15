@@ -2,7 +2,9 @@ import React,{useEffect,useRef,useState} from 'react'
 import {motion} from 'motion/react'
 import clips from './clips.json'
 
-export function Moment({month,step,cycle}){
+const BASE=import.meta.env.BASE_URL
+
+export function Moment({month,src,step,cycle}){
  const ref=useRef()
  const [visible,display]=useState(false)
  const [error,fail]=useState(false)
@@ -14,7 +16,7 @@ export function Moment({month,step,cycle}){
  async function run(){
  try{
  const parts=await Promise.all(Array.from({length:clips[month]},async(_,i)=>{
- const r=await fetch('/assets/'+month+'-'+i+'.bin',{signal:abort.signal})
+ const r=await fetch(BASE+'assets/'+month+'-'+i+'.bin',{signal:abort.signal})
  if(!r.ok)throw Error()
  return r.arrayBuffer()
  }))
@@ -37,7 +39,7 @@ export function Moment({month,step,cycle}){
  previous.current=cycle
  },[cycle])
  return <motion.div className="moment" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.32}} drag="x" dragConstraints={{left:0,right:0}} onDragEnd={(_,i)=>Math.abs(i.offset.x)>55&&step(i.offset.x<0?1:-1)}>
- <img draggable={false} src={'/'+month} alt="Record"/>
+ <img draggable={false} src={src||BASE+month} alt="Record"/>
  {clips[month]&&<><video ref={ref} playsInline muted onPlaying={()=>display(true)} onEnded={()=>display(false)} onError={()=>fail(true)} style={{opacity:visible?1:0}}/>
  <button className="replay" onClick={()=>{const v=ref.current;v.currentTime=0;v.play().catch(()=>fail(true))}}>{error?'Torna-ho a provar':'◎ Reviu es moment'}</button></>}
  </motion.div>

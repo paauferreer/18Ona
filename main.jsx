@@ -15,6 +15,11 @@ import '@fontsource/dm-sans/latin-400.css'
 import './style.css'
 import Letter from './Letter'
 import './real.css'
+const BASE=import.meta.env.BASE_URL
+const assetUrl=p=>/^(blob:|https?:|data:)/.test(p)?p:BASE+p.replace(/^\//,'')
+const idbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('nosotros-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})
+const idbGetAll=async()=>{try{const db=await idbOpen();return await new Promise((res,rej)=>{const tx=db.transaction('photos','readonly'),out={},req=tx.objectStore('photos').openCursor();req.onsuccess=e=>{const c=e.target.result;if(c){out[c.key]=URL.createObjectURL(c.value);c.continue()}else res(out)};req.onerror=()=>rej(req.error)})}catch{return{}}}
+const idbPut=async(k,b)=>{const db=await idbOpen();return new Promise((res,rej)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(b,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
 const months='Gener Febrer Març Abril Maig Juny Juliol Agost Setembre Octubre Novembre Desembre'.split(' ')
 const label=m=>months[+m.slice(5)-1]+' '+m.slice(0,4)
 function Sound(){
@@ -50,13 +55,13 @@ function Cover({go,data}){
  .to('.note',{yPercent:-32,scale:1.42,rotation:0,duration:.75},2.5)
  .to('.note',{opacity:0,duration:.28},3.12)
  }
- return <section className="hero"><Dump live={data.dump} opening={opening}/><motion.div initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{duration:.85}}>
+ return <section className="hero"><Dump live={data.dump} gallery={data.gallery} opening={opening}/><motion.div initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{duration:.85}}>
  <small>✦　18 de desembre de 2026　✦</small>
  <h1>Per molts d’anys,<em>amor <span className="pulse">🧡</span></em></h1></motion.div>
  <motion.button ref={ref} className="open" onClick={open} initial={{opacity:0}} animate={{opacity:1}} transition={{delay:.4}}><div className="env"><div className="lid"/><div className="note">T’estim ♡</div><div className="fold"/><div className="wax">18</div></div><span>Obri sa carta <ArrowRight size={17}/></span></motion.button>
  </section>
 }
-function FilmShow({list,start,close}){
+function FilmShow({list,monthFiles,start,close}){
  const [idx,select]=useState(start.idx),[playing,play]=useState(start.play)
  const dialog=useRef(),m=list[idx]
  function step(n){select(i=>(i+n+list.length)%list.length)}
@@ -64,7 +69,7 @@ function FilmShow({list,start,close}){
  useEffect(()=>{if(playing){let timer=setTimeout(()=>idx===list.length-1?play(false):step(1),4500);return()=>clearTimeout(timer)}},[idx,playing])
  return <dialog ref={dialog} onCancel={close} onKeyDown={e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)}}>
  <button className="close" aria-label="Tanca" onClick={close}><X/></button>
- <div className="movie"><AnimatePresence><Moment key={m} month={m} step={step} cycle={playing}/></AnimatePresence></div>
+ <div className="movie"><AnimatePresence><Moment key={m} month={m} src={monthFiles?.[m]?assetUrl(monthFiles[m]):BASE+m} step={step} cycle={playing}/></AnimatePresence></div>
  <h2>{label(m)}</h2><div className="controls"><button aria-label="Anterior" onClick={()=>step(-1)}><ChevronLeft/></button><button aria-label={playing?'Pausa':'Reprodueix'} onClick={()=>{if(!playing&&idx===list.length-1)select(0);play(!playing)}}>{playing?<Pause/>:<Play/>}</button><button aria-label="Següent" onClick={()=>step(1)}><ChevronRight/></button></div>
  </dialog>
 }
@@ -78,7 +83,8 @@ function Upload({m,reload}){
  c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close()
  if(!confirm('Vols desar aquesta foto? · '+label(m)))return
  const body=await new Promise(r=>c.toBlob(r,'image/jpeg',.94))
- if(!(await fetch('/'+m,{method:'POST',body})).ok)throw Error()
+ if(import.meta.env.MODE==='pages'){await idbPut(m,body)}
+ else if(!(await fetch('/'+m,{method:'POST',body})).ok)throw Error()
  await reload()
  }catch{alert('No s’ha pogut desar sa foto. Prova amb una imatge JPG o PNG.')}finally{set(false)}
  }
@@ -94,15 +100,25 @@ function Album({data,reload}){
  const m=year+'-'+String(i+1).padStart(2,'0'),idx=list.indexOf(m)
  if(m<'2023-08'||m>data.end)return null
  return <motion.div key={m} className="print" initial={{opacity:0,y:32}} whileInView={{opacity:1,y:0,rotate:i%2?2:-2}} viewport={{once:true}} transition={{delay:(i%4)*.07}} whileHover={{rotate:0,y:-6}}>
- {idx>=0?<button onClick={()=>show({idx,play:false})}>{clips[m]&&<span className="liveBadge">◎ LIVE</span>}<img loading="lazy" src={'/'+m} alt={label(m)}/></button>:m>='2026-12'?<Upload m={m} reload={reload}/>:<div className="empty"><Heart strokeWidth={1}/></div>}{name}</motion.div>
+ {idx>=0?<button onClick={()=>show({idx,play:false})}>{clips[m]&&<span className="liveBadge">◎ LIVE</span>}<img loading="lazy" src={data.monthFiles?.[m]?assetUrl(data.monthFiles[m]):BASE+m} alt={label(m)}/></button>:m>='2026-12'?<Upload m={m} reload={reload}/>:<div className="empty"><Heart strokeWidth={1}/></div>}{name}</motion.div>
  })}</div>
- {movie&&<FilmShow list={list} start={movie} close={()=>show(null)}/>}</section>
+ {movie&&<FilmShow list={list} monthFiles={data.monthFiles} start={movie} close={()=>show(null)}/>}</section>
 }
 function App(){
- const [data,set]=useState(),[page,change]=useState(location.pathname==='/album'?'album':'cover')
- async function reload(){const d=await (await fetch('/data')).json();d.months.sort();set(d)}
- useEffect(()=>{reload();window.onpopstate=e=>change(e.state|| (location.pathname==='/album'?'album':'cover'))},[])
- function go(p){if(page==='recap'){history.replaceState(p,'','/');change(p);return}history.pushState(p,'',p==='album'?'/album':'/');scrollTo(0,0);change(p)}
+ const albumPath=BASE+'album'
+ const isAlbum=()=>location.pathname.replace(/\/+$/,'')===albumPath.replace(/\/+$/,'')
+ const [data,set]=useState(),[page,change]=useState(isAlbum()?'album':'cover')
+ async function reload(){
+ const d=await (await fetch(import.meta.env.MODE==='pages'?BASE+'data.json':'/data')).json()
+ const today=new Date().toISOString().slice(0,7)
+ if(!d.end||today>d.end)d.end=today>'2026-12'?today:'2026-12'
+ const local=await idbGetAll()
+ d.monthFiles={...(d.monthFiles||{}),...local}
+ for(const m of Object.keys(local))if(!d.months.includes(m))d.months.push(m)
+ d.months.sort();set(d)
+ }
+ useEffect(()=>{reload();window.onpopstate=e=>change(e.state||(isAlbum()?'album':'cover'))},[])
+ function go(p){if(page==='recap'){history.replaceState(p,'',BASE);change(p);return}history.pushState(p,'',p==='album'?albumPath:BASE);scrollTo(0,0);change(p)}
  return <MotionConfig reducedMotion="user"><Sea/><header><nav><button aria-current={page!=='album'} onClick={()=>go('cover')}>Sa carta</button><button aria-current={page==='album'} onClick={()=>go('album')}>S’àlbum</button></nav>{page!=='recap'&&<Sound/>}</header>
  <AnimatePresence mode="wait">{data&&<motion.main key={page} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.28}}>{page==='cover'?<Cover go={go} data={data}/>:page==='recap'?<Recap finish={()=>go('letter')}/>:page==='letter'?<Letter data={data} go={go}/>:<Album data={data} reload={reload}/>}</motion.main>}</AnimatePresence></MotionConfig>
 }

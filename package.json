@@ -6,6 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "vite build && python pack.py",
+    "build:pages": "vite build --mode pages && python pack.py pages",
     "start": "python web.py"
   },
   "keywords": [],

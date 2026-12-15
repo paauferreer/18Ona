@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Play,Pause,VolumeX,Volume2,SkipForward} from 'lucide-react'
 import './recap.css'
+const BASE=import.meta.env.BASE_URL
 export default function Recap({finish}){
  const ref=useRef(),timer=useRef()
  const [paused,pause]=useState(false),[mute,muteIt]=useState(false),[controls,show]=useState(true),[error,fail]=useState(false)
@@ -9,7 +10,7 @@ export default function Recap({finish}){
  if(fallback.current){fail(true);return}
  fallback.current=true
  try{
- const meta=await fetch('/assets/reel.json')
+ const meta=await fetch(BASE+'assets/reel.json')
  if(!meta.ok)throw Error()
  const {count}=await meta.json()
  const parts=new Array(count)
@@ -17,7 +18,7 @@ export default function Recap({finish}){
  async function load(){
  while(next<count&&active.current){
  const index=next++
- const res=await fetch('/assets/reel-'+index+'.bin',{signal:abort.current.signal})
+ const res=await fetch(BASE+'assets/reel-'+index+'.bin',{signal:abort.current.signal})
  if(!res.ok)throw Error()
  parts[index]=await res.arrayBuffer()
  }
@@ -39,8 +40,8 @@ export default function Recap({finish}){
  return()=>{active.current=false;abort.current.abort();if(local.current)URL.revokeObjectURL(local.current);clearTimeout(timer.current);document.removeEventListener('keydown',keys)}
  },[])
  return <section className="cinema" onPointerMove={reveal} onPointerDown={reveal} onFocus={reveal}>
- <video ref={ref} playsInline muted={mute} preload="auto" src="/recap.mp4" onClick={()=>{if(paused)play();else reveal()}} onPause={()=>pause(true)} onPlaying={()=>{pause(false);reveal()}} onEnded={finish} onError={recover} aria-label="Tu i jo · Es nostres records"/>
- {error?<p>No s’ha pogut reproduir es vídeo. <a href="/recap.mp4">Obri es vídeo</a></p>:paused&&<button className="startfilm" onClick={play}><Play/> Reprodueix</button>}
+ <video ref={ref} playsInline muted={mute} preload="auto" src={BASE+'recap.mp4'} onClick={()=>{if(paused)play();else reveal()}} onPause={()=>pause(true)} onPlaying={()=>{pause(false);reveal()}} onEnded={finish} onError={recover} aria-label="Tu i jo · Es nostres records"/>
+ {error?<p>No s’ha pogut reproduir es vídeo. <a href={BASE+'recap.mp4'}>Obri es vídeo</a></p>:paused&&<button className="startfilm" onClick={play}><Play/> Reprodueix</button>}
  <div className="transport" data-show={controls||paused||error}>
  <button onClick={toggle} aria-label={paused?'Reprodueix':'Pausa'}>{paused?<Play/>:<Pause/>}</button>
  <button onClick={()=>muteIt(!mute)} aria-label={mute?'Activa es so':'Lleva es so'}>{mute?<VolumeX/>:<Volume2/>}</button>

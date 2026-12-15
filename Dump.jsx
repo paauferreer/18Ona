@@ -4,17 +4,18 @@ import {X,ChevronLeft,ChevronRight,CirclePlay} from 'lucide-react'
 import gsap from 'gsap'
 import './dump.css'
 
+const BASE=import.meta.env.BASE_URL
 const positions=[[11,20,-11,15],[89,22,10,15],[17,52,9,16],[83,52,-9,16],[7,81,-13,15],[93,81,12,15],[28,86,-6,12],[72,86,7,12]]
-const url=(id,kind='thumb')=>'/gallery/'+kind+'/'+id
-function Frame({id,step,play,set,fail}){
+const url=(gallery,id,kind='thumb')=>gallery?.[id]?.[kind]?BASE+gallery[id][kind]:BASE+'gallery/'+kind+'/'+id
+function Frame({id,gallery,step,play,set,fail}){
  const [ready,loaded]=useState(false)
  return <motion.div className="negative" drag="x" dragConstraints={{left:0,right:0}} dragElastic={.35} onDragEnd={(_,i)=>{if(Math.abs(i.offset.x)>55)step(i.offset.x<0?1:-1)}}>
- <img src={url(id)} draggable={false} alt=""/>
- <img className="original" draggable={false} src={url(id,'pic')} alt="Tu i jo" onLoad={()=>loaded(true)} style={{opacity:ready?1:0}}/>
- {play&&<motion.video initial={{opacity:0}} animate={{opacity:1}} autoPlay muted playsInline src={url(id,'clip')} onEnded={()=>set(false)} onError={()=>{fail(true);set(false)}}/>}
+ <img src={url(gallery,id)} draggable={false} alt=""/>
+ <img className="original" draggable={false} src={url(gallery,id,'pic')} alt="Tu i jo" onLoad={()=>loaded(true)} style={{opacity:ready?1:0}}/>
+ {play&&<motion.video initial={{opacity:0}} animate={{opacity:1}} autoPlay muted playsInline src={url(gallery,id,'clip')} onEnded={()=>set(false)} onError={()=>{fail(true);set(false)}}/>}
  </motion.div>
 }
-function Zoom({id,live,close,step,origin}){
+function Zoom({id,live,gallery,close,step,origin}){
  const ref=useRef(),stage=useRef(),closing=useRef(false),still=useReducedMotion()
  const [play,set]=useState(false),[error,fail]=useState(false),dir=useRef(1)
  const source=origin.querySelector('.photo img:last-child')
@@ -22,9 +23,9 @@ function Zoom({id,live,close,step,origin}){
  useEffect(()=>{
  const thumb=new Image()
  thumb.onload=()=>resize(thumb.naturalWidth/thumb.naturalHeight)
- thumb.src=url(id)
+ thumb.src=url(gallery,id)
  return()=>{thumb.onload=null}
- },[id])
+ },[id,gallery])
  function advance(n){if(closing.current)return;dir.current=n;set(false);fail(false);step(n)}
  function offset(){
  const a=origin.querySelector('.snap').getBoundingClientRect(),b={width:stage.current.offsetWidth,height:stage.current.offsetHeight}
@@ -56,7 +57,7 @@ function Zoom({id,live,close,step,origin}){
  <div className="stage" ref={stage} style={{"--ratio":ratio}}><div className="window">
  <AnimatePresence initial={false} custom={dir.current}>
  <motion.div className="exposure" key={id} custom={dir.current} variants={{enter:n=>({x:still?0:n*90,filter:still?'none':'blur(8px)',opacity:0}),exit:n=>({x:still?0:-n*90,opacity:0})}} initial="enter" animate={{opacity:1,x:0,filter:'blur(0px)'}} exit="exit" transition={{duration:still?0:.42,ease:'easeOut'}}>
- <Frame {...{id,play,set,fail}} step={advance}/>
+ <Frame {...{id,gallery,play,set,fail}} step={advance}/>
  </motion.div></AnimatePresence>
  </div><div className="tape" aria-hidden/><b className="inkheart" aria-hidden>♡</b>
  </div>
@@ -64,7 +65,7 @@ function Zoom({id,live,close,step,origin}){
  {live[id]&&!error?<button className="live" onClick={()=>set(!play)}><CirclePlay size={18}/>{play?'Torna a sa foto':'Reviu es moment'}</button>:<span>{error?'Aquest navegador no pot reproduir es vídeo.':''}</span>}
  <button aria-label="Següent" onClick={()=>advance(1)}><ChevronRight/></button></div></dialog>
 }
-export default function Dump({live,opening}){
+export default function Dump({live,gallery,opening}){
  const still=useReducedMotion(),box=useRef(),origin=useRef(),[zoom,view]=useState(null)
  const [order]=useState(()=>{
  const a=live.map((_,i)=>i)
@@ -94,9 +95,9 @@ export default function Dump({live,opening}){
  const [x,y,r,w]=positions[i]
  return <button key={i} style={{'--x':x+'%','--y':y+'%','--r':r+'deg','--w':w+'vw','--delay':-i*1.6+'s'}} onClick={e=>{origin.current=e.currentTarget;view(order.indexOf(id))}} aria-label='Amplia sa foto'>
  <motion.div initial={{opacity:0,scale:.72,y:30}} animate={opening?{x:x<50?'-55vw':'55vw',opacity:0,rotate:r*2}:{x:0,y:0,rotate:0,scale:1,opacity:1}} transition={{duration:opening?1.35:.85,delay:opening?0:i*.07}}>
- <div className="snap"><div className="photo"><AnimatePresence initial={false}><motion.img key={id} src={url(id)} alt="" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:1.1}}/></AnimatePresence></div>
+ <div className="snap"><div className="photo"><AnimatePresence initial={false}><motion.img key={id} src={url(gallery,id)} alt="" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:1.1}}/></AnimatePresence></div>
  {i%3===0&&<b>♡</b>}</div></motion.div></button>
- })}</div>{zoom!==null&&<Zoom origin={origin.current} id={order[zoom]} live={live} close={()=>view(null)} step={n=>view(z=>(z+n+live.length)%live.length)}/>}</>
+ })}</div>{zoom!==null&&<Zoom origin={origin.current} id={order[zoom]} live={live} gallery={gallery} close={()=>view(null)} step={n=>view(z=>(z+n+live.length)%live.length)}/>}</>
 }
 
 
