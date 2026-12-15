@@ -87,7 +87,7 @@ export default function Letter({data,go}){
  return()=>{active=false;observer.disconnect()}
  },[text])
  useEffect(()=>{
- const check=()=>setMore(book.current.getBoundingClientRect().bottom>innerHeight+8)
+ const check=()=>{if(book.current)setMore(book.current.getBoundingClientRect().bottom>innerHeight+8)}
  const obs=new ResizeObserver(check);obs.observe(book.current)
  window.addEventListener('scroll',check,{passive:true});window.addEventListener('resize',check);check()
  return()=>{obs.disconnect();window.removeEventListener('scroll',check);window.removeEventListener('resize',check)}
